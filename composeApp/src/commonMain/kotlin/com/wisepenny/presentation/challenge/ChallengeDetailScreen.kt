@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +27,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -148,7 +150,10 @@ private enum class DayState { Completed, Current, Future }
 @Composable
 private fun DayProgressDots(completedDays: Int, currentDay: Int, totalDays: Int) {
     Row(
-        modifier = Modifier.semantics(mergeDescendants = true) {
+        // clearAndSetSemantics rather than a merged contentDescription: the dots
+        // carry their own day numbers, and this replaces them outright instead of
+        // relying on readers to prefer the description over the merged text.
+        modifier = Modifier.clearAndSetSemantics {
             contentDescription =
                 "Progression du défi : jour $currentDay sur $totalDays, $completedDays jours complétés"
         },
@@ -177,11 +182,14 @@ private fun DayDot(day: Int, state: DayState) {
         ) {
             Text("✓", color = WisepennyColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
         }
+        // These dots sit on the mint hero card, where TextPrimary (white) measures
+        // 1.48:1 — the ring and the number for *today* were the one unreadable
+        // part of the strip. TextOnLight reaches 12.95:1, matching Future's cue.
         DayState.Current -> Box(
-            modifier = Modifier.size(dotSize).clip(CircleShape).border(2.dp, WisepennyColors.TextPrimary, CircleShape),
+            modifier = Modifier.size(dotSize).clip(CircleShape).border(2.dp, WisepennyColors.TextOnLight, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Text("$day", color = WisepennyColors.TextPrimary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Text("$day", color = WisepennyColors.TextOnLight, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         }
         DayState.Future -> Box(
             modifier = Modifier.size(dotSize).clip(CircleShape).border(1.dp, WisepennyColors.TextOnLightMuted, CircleShape),
@@ -231,7 +239,6 @@ private fun StatCard(
             style = MaterialTheme.typography.titleMedium,
             color = valueColor,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
         )
         Text(
             text = label,
@@ -273,6 +280,7 @@ private fun SectionHeader(title: String, trailing: String? = null) {
             text = title,
             style = MaterialTheme.typography.headlineMedium,
             color = WisepennyColors.TextPrimary,
+            modifier = Modifier.semantics { heading() },
         )
         if (trailing != null) {
             Text(
@@ -300,6 +308,8 @@ private fun TodayActionCard(
         Box(
             modifier = Modifier
                 .size(40.dp)
+                // Decoration: the question below states the challenge.
+                .clearAndSetSemantics {}
                 .clip(CircleShape)
                 .background(WisepennyColors.AccentMintSoft),
             contentAlignment = Alignment.Center,
@@ -319,7 +329,7 @@ private fun TodayActionCard(
                 contentColor = WisepennyColors.TextOnLight,
             ),
             shape = WisepennyShapes.small,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
             Text(
                 text = actionLabel,
@@ -333,7 +343,7 @@ private fun TodayActionCard(
                 contentColor = WisepennyColors.TextOnLight,
             ),
             shape = WisepennyShapes.small,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
             Text(
                 text = "Pas aujourd'hui",
@@ -399,13 +409,16 @@ private fun HistoryRow(day: String, amount: String) {
             Box(
                 modifier = Modifier
                     .size(20.dp)
+                    // White on Success is 2.28:1; TextOnLight reaches 8.41:1.
+                    // Decorative either way — the amount beside it says the day paid.
+                    .clearAndSetSemantics {}
                     .clip(CircleShape)
                     .background(WisepennyColors.Success),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "✓",
-                    color = WisepennyColors.TextPrimary,
+                    color = WisepennyColors.TextOnLight,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                 )

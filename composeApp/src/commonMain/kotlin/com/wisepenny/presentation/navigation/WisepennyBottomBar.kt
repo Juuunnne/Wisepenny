@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -54,7 +54,11 @@ private val TABS = listOf(
 /** The route classes that should display the bottom bar (the 4 tabs). */
 internal val TAB_ROUTES: List<Any> = TABS.map { it.route }
 
-private val BarHeight = 56.dp
+/**
+ * A floor, not a fixed height: a 24dp icon plus a label needs more than 56dp
+ * once the system font size is turned up, and a hard `height` crops the label.
+ */
+private val BarMinHeight = 56.dp
 
 /**
  * A hand-rolled tab bar rather than Material 3's [androidx.compose.material3.NavigationBar].
@@ -73,7 +77,7 @@ fun WisepennyBottomBar(navController: NavController) {
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(BarHeight),
+                .heightIn(min = BarMinHeight),
         ) {
             TABS.forEach { tab ->
                 val selected = currentDestination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
@@ -110,7 +114,7 @@ private fun TabBarItem(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .height(BarHeight)
+            .heightIn(min = BarMinHeight)
             // Named `isSelected` so this doesn't shadow SemanticsPropertyReceiver.selected.
             .semantics {
                 role = Role.Tab

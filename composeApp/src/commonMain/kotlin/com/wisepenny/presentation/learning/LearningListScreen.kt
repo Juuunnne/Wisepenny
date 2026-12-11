@@ -73,11 +73,12 @@ private fun ModuleCard(module: ModuleListItem, onClick: () -> Unit) {
         locked -> WisepennyColors.TextDisabled
         else -> WisepennyColors.TextPrimary
     }
-    val mutedOnCard = when {
-        active -> WisepennyColors.TextOnLightMuted
-        locked -> WisepennyColors.TextDisabled
-        else -> WisepennyColors.TextTertiary
-    }
+    // TextDisabled for the locked case was 3.56:1 — under the 4.5:1 body-text
+    // floor, and two of three modules are locked. The lock icon carries the
+    // state; the description does not need to be unreadable to say so. That
+    // makes locked and unlocked the same tone, so there is no `locked` arm.
+    val mutedOnCard =
+        if (active) WisepennyColors.TextOnLightMuted else WisepennyColors.TextTertiary
 
     WisepennyCard(
         variant = if (active) WisepennyCardVariant.Light else WisepennyCardVariant.Elevated,
@@ -122,13 +123,16 @@ private fun ModuleCard(module: ModuleListItem, onClick: () -> Unit) {
                     Text(
                         text = "${module.progressPercent}%",
                         style = MaterialTheme.typography.labelSmall,
-                        color = WisepennyColors.AccentMintPressed,
+                        // This card is the Light (white) variant: AccentMintPressed
+                        // is 1.86:1 here. Fixing the bar below without fixing the
+                        // number that states it would have been half a fix.
+                        color = WisepennyColors.AccentMintDeep,
                         fontWeight = FontWeight.Bold,
                     )
                 }
                 SavingsProgressBar(
                     progress = module.progress,
-                    trackColor = WisepennyColors.SurfaceLightAlt,
+                    onLightSurface = true,
                 )
             }
 

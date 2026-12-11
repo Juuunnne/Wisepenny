@@ -11,15 +11,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -30,6 +40,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -123,6 +139,16 @@ private fun NumberedStepScaffold(
         modifier = Modifier
             .fillMaxSize()
             .background(WisepennyColors.BackgroundPrimary)
+            // MainActivity calls enableEdgeToEdge(), so nothing is inset for us.
+            // WindowInsets.safeDrawing is systemBars ∪ displayCutout ∪ ime, so this
+            // one modifier covers all three: the header clears the status bar and
+            // the Dynamic Island, the pinned button clears the gesture strip and
+            // the home indicator, and the bottom edge grows with the keyboard —
+            // which matters because that button sits outside the scroll area and
+            // was otherwise simply covered on the NAME step.
+            // No imePadding() after this: safeDrawing has already consumed the IME
+            // inset, so a second modifier would always add zero.
+            .safeDrawingPadding()
             .padding(horizontal = Spacing.xl)
             .padding(top = Spacing.xxl, bottom = Spacing.xl),
     ) {
@@ -181,6 +207,7 @@ private fun WelcomeScreen(onNext: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(WisepennyColors.BackgroundPrimary)
+            .safeDrawingPadding()
             .padding(horizontal = Spacing.xl)
             .padding(top = Spacing.xxl, bottom = Spacing.xl),
     ) {
@@ -240,6 +267,7 @@ private fun DoneScreen(state: OnboardingUiState, onNext: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(WisepennyColors.BackgroundPrimary)
+            .safeDrawingPadding()
             .padding(horizontal = Spacing.xl)
             .padding(top = Spacing.xxl, bottom = Spacing.xl),
     ) {
@@ -371,17 +399,18 @@ private fun AmountStep(
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StepperButton("−", onDecrement)
+        StepperButton(Icons.Filled.Remove, "Diminuer le montant", onDecrement)
         Text(
             text = formatMoney(state.amountCents, state.currency),
             style = MaterialTheme.typography.displayMedium,
             color = WisepennyColors.TextPrimary,
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            // No maxLines: at a large system font size this truncated the amount
+            // the user is choosing. Wrapping is the lesser evil for a figure.
             modifier = Modifier.weight(1f),
         )
-        StepperButton("+", onIncrement)
+        StepperButton(Icons.Filled.Add, "Augmenter le montant", onIncrement)
     }
     Spacer(Modifier.height(Spacing.lg))
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -492,6 +521,7 @@ private fun StepHeader(state: OnboardingUiState) {
             style = MaterialTheme.typography.displayMedium,
             color = WisepennyColors.TextPrimary,
             fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.semantics { heading() },
         )
         Text(
             text = stepSubtitle(state),
@@ -521,16 +551,19 @@ private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/**
+ * Was a 40dp Box whose accessible name was the glyph "←" — read aloud as
+ * "flèche vers la gauche", with no Button role. [IconButton] carries the role
+ * and the 48dp target, and the icon auto-mirrors under RTL.
+ */
 @Composable
 private fun BackButton(onBack: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onBack),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("←", fontSize = 24.sp, color = WisepennyColors.TextPrimary)
+    IconButton(onClick = onBack) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = "Retour",
+            tint = WisepennyColors.TextPrimary,
+        )
     }
 }
 
@@ -539,6 +572,8 @@ private fun OnboardingProgressBar(fraction: Float, modifier: Modifier = Modifier
     Box(
         modifier = modifier
             .height(6.dp)
+            // Decorative: StepHeader already announces "ÉTAPE 3 SUR 7".
+            .clearAndSetSemantics {}
             .clip(RoundedCornerShape(50))
             .background(WisepennyColors.BorderSubtle),
     ) {
@@ -568,7 +603,11 @@ private fun OptionRow(
             .clip(WisepennyShapes.medium)
             .background(WisepennyColors.SurfaceElevated)
             .border(if (selected) 1.5.dp else 1.dp, border, WisepennyShapes.medium)
-            .clickable(onClick = onClick)
+            // selectable, not clickable: the mint border and the check circle were
+            // the only cue, so a screen reader user could not tell which currency,
+            // motivation or bank they had chosen.
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .heightIn(min = 48.dp)
             .padding(Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -593,21 +632,27 @@ private fun OptionRow(
     }
 }
 
+/**
+ * Decorative throughout: the enclosing row is `selectable`, so the selected
+ * state is announced as a radio value and this glyph would only repeat it.
+ * The unselected ring was BorderSubtle — 1.17:1 against the card, i.e. not
+ * visible at all — so it now uses TextTertiary (6.78:1).
+ */
 @Composable
 private fun CheckCircle(selected: Boolean) {
+    val modifier = Modifier.size(28.dp).clearAndSetSemantics {}
     if (selected) {
         Box(
-            modifier = Modifier.size(28.dp).clip(CircleShape).background(WisepennyColors.AccentMint),
+            modifier = modifier.clip(CircleShape).background(WisepennyColors.AccentMint),
             contentAlignment = Alignment.Center,
         ) {
             Text("✓", fontSize = 15.sp, color = WisepennyColors.TextOnLight, fontWeight = FontWeight.Bold)
         }
     } else {
         Box(
-            modifier = Modifier
-                .size(28.dp)
+            modifier = modifier
                 .clip(CircleShape)
-                .border(1.5.dp, WisepennyColors.BorderSubtle, CircleShape),
+                .border(1.5.dp, WisepennyColors.TextTertiary, CircleShape),
         )
     }
 }
@@ -639,6 +684,8 @@ private fun EmojiBadge(emoji: String) {
     Box(
         modifier = Modifier
             .size(48.dp)
+            // Decoration: the row's own title names the option.
+            .clearAndSetSemantics {}
             .clip(CircleShape)
             .background(WisepennyColors.BackgroundPrimary)
             .border(1.dp, WisepennyColors.BorderSubtle, CircleShape),
@@ -679,55 +726,79 @@ private fun CategoryCard(
 ) {
     val container = if (selected) WisepennyColors.SurfaceLight else WisepennyColors.SurfaceElevated
     val labelColor = if (selected) WisepennyColors.TextOnLight else WisepennyColors.TextPrimary
-    Box(
+    // A Column, not a Box. heightIn stopped the label being *cropped*, but a Box
+    // stacks its children, so a label two or more lines tall simply rendered on
+    // top of the emoji badge — unreadable in a different way, and worst on the
+    // selected card (dark label over a dark badge). SpaceBetween keeps the
+    // badge-top / label-bottom look while the card has room to spare, and lets
+    // the card grow instead of overlapping once it does not.
+    Column(
         modifier = modifier
-            .height(140.dp)
+            .heightIn(min = 140.dp)
             .clip(WisepennyShapes.medium)
             .background(container)
             .then(
                 if (selected) Modifier.border(2.dp, WisepennyColors.AccentMint, WisepennyShapes.medium)
                 else Modifier
             )
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(Spacing.md),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        EmojiBadge(goalEmoji(category.iconKey))
-        if (selected) {
-            Box(modifier = Modifier.align(Alignment.TopEnd)) { CheckCircle(true) }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+        ) {
+            EmojiBadge(goalEmoji(category.iconKey))
+            Spacer(Modifier.weight(1f))
+            if (selected) CheckCircle(true)
         }
         Text(
             text = category.label,
             style = MaterialTheme.typography.titleMedium,
             color = labelColor,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.BottomStart),
+        )
+    }
+}
+
+/**
+ * Was a Box labelled by the glyph "−" / "+", so readers announced "signe moins"
+ * with no hint of what it changed. Now a named, roled control with a drawn icon.
+ * The 1.5dp BorderSubtle ring measured 1.31:1 on this background — invisible —
+ * so the outline moved to TextTertiary.
+ */
+@Composable
+private fun StepperButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .border(1.5.dp, WisepennyColors.TextTertiary, CircleShape)
+            .clickable(onClick = onClick)
+            .semantics { role = Role.Button },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = WisepennyColors.TextSecondary,
         )
     }
 }
 
 @Composable
-private fun StepperButton(symbol: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-            .border(1.5.dp, WisepennyColors.BorderSubtle, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text = symbol, fontSize = 28.sp, color = WisepennyColors.TextSecondary, fontWeight = FontWeight.Normal)
-    }
-}
-
-@Composable
 private fun PresetChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val border = if (selected) WisepennyColors.AccentMint else WisepennyColors.BorderSubtle
+    // BorderSubtle measured 1.31:1 against the page — the chip had no visible
+    // outline at all until it was selected.
+    val border = if (selected) WisepennyColors.AccentMint else WisepennyColors.TextTertiary
     val content = if (selected) WisepennyColors.AccentMint else WisepennyColors.TextSecondary
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .border(1.5.dp, border, RoundedCornerShape(50))
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         contentAlignment = Alignment.Center,
     ) {
@@ -865,8 +936,7 @@ private fun GoalPreviewCard(title: String, savedCents: Long, targetCents: Long, 
         }
         SavingsProgressBar(
             progress = progress,
-            trackColor = WisepennyColors.SurfaceLightAlt,
-            fillColor = WisepennyColors.AccentMintPressed,
+            onLightSurface = true,
             modifier = Modifier.padding(top = Spacing.xs),
         )
     }
@@ -917,15 +987,26 @@ private fun currencySymbol(code: String): String = when (code) {
     else -> "€"
 }
 
-/** French thousands grouping with the currency symbol — e.g. 300000 -> "3 000 €". */
+/**
+ * Narrow no-break space (U+202F), the French thousands separator. A plain ASCII
+ * space is a line-break opportunity, so "3 000 €" could wrap to "3" / "000" /
+ * "€" and read as three separate values — which the amount step now exposes,
+ * since its figure is allowed to wrap rather than truncate.
+ */
+private const val NARROW_NO_BREAK_SPACE = " "
+
+/** No-break space (U+00A0) between the figure and its currency symbol. */
+private const val NO_BREAK_SPACE = " "
+
+/** French thousands grouping with the currency symbol — e.g. 300000 -> "3 000 €". */
 private fun formatMoney(cents: Long, currency: String): String {
     val units = cents / 100
     val grouped = units.toString()
         .reversed()
         .chunked(3)
-        .joinToString(" ")
+        .joinToString(NARROW_NO_BREAK_SPACE)
         .reversed()
-    return "$grouped ${currencySymbol(currency)}"
+    return "$grouped$NO_BREAK_SPACE${currencySymbol(currency)}"
 }
 
 @Preview

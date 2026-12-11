@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -74,7 +76,10 @@ fun GoalListScreen(
             shape = WisepennyShapes.small,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .padding(top = Spacing.sm),
+                .padding(top = Spacing.sm)
+                // Material3's default button height is 40dp, under both the 48dp
+                // Android and 44pt iOS floors.
+                .heightIn(min = 48.dp),
         ) {
             Text(
                 text = "+ Ajouter un objectif",
@@ -90,8 +95,6 @@ private fun GoalCard(goal: GoalListItem, onClick: () -> Unit) {
     val onCard = if (goal.isPriority) WisepennyColors.TextOnLight else WisepennyColors.TextPrimary
     val mutedOnCard =
         if (goal.isPriority) WisepennyColors.TextOnLightMuted else WisepennyColors.TextTertiary
-    val track =
-        if (goal.isPriority) WisepennyColors.SurfaceLightAlt else WisepennyColors.BorderSubtle
 
     WisepennyCard(
         variant = if (goal.isPriority) WisepennyCardVariant.Light else WisepennyCardVariant.Elevated,
@@ -129,7 +132,7 @@ private fun GoalCard(goal: GoalListItem, onClick: () -> Unit) {
                 modifier = Modifier.padding(bottom = Spacing.xs),
             )
         }
-        SavingsProgressBar(progress = goal.progress, trackColor = track)
+        SavingsProgressBar(progress = goal.progress, onLightSurface = goal.isPriority)
         if (goal.isPriority) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -154,7 +157,12 @@ private fun GoalCard(goal: GoalListItem, onClick: () -> Unit) {
 private fun GoalIcon(iconKey: String, isPriority: Boolean) {
     val bg = if (isPriority) WisepennyColors.AccentMintSoft else WisepennyColors.BackgroundPrimary
     Box(
-        modifier = Modifier.size(40.dp).clip(CircleShape).background(bg),
+        modifier = Modifier
+            .size(40.dp)
+            // Decoration: the goal's name sits beside it in the same merged label.
+            .clearAndSetSemantics {}
+            .clip(CircleShape)
+            .background(bg),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = goalEmoji(iconKey), style = MaterialTheme.typography.bodyMedium)

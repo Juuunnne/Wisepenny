@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,7 +86,12 @@ fun DashboardScreen(
             title = "Bonjour ${state.greetingName}".trimEnd(),
             leading = {
                 Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).background(WisepennyColors.AccentMint),
+                    modifier = Modifier
+                        .size(40.dp)
+                        // The greeting beside it already says the name.
+                        .clearAndSetSemantics {}
+                        .clip(CircleShape)
+                        .background(WisepennyColors.AccentMint),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -138,7 +146,7 @@ private fun MonthlySavingsCard(state: DashboardUiState) {
         }
         SavingsProgressBar(
             progress = state.monthlyProgress,
-            trackColor = WisepennyColors.SurfaceLightAlt,
+            onLightSurface = true,
             modifier = Modifier.padding(top = Spacing.xs),
         )
         Text(
@@ -200,6 +208,7 @@ private fun GoalsSection(goals: List<DashboardGoalItem>, onGoalClick: (Long) -> 
             text = "Mes objectifs",
             style = MaterialTheme.typography.headlineMedium,
             color = WisepennyColors.TextPrimary,
+            modifier = Modifier.semantics { heading() },
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             items(goals) { goal ->
@@ -214,8 +223,6 @@ private fun DashboardGoalCard(goal: DashboardGoalItem, onClick: () -> Unit) {
     val onCard = if (goal.isPriority) WisepennyColors.TextOnLight else WisepennyColors.TextPrimary
     val muted =
         if (goal.isPriority) WisepennyColors.TextOnLightMuted else WisepennyColors.TextTertiary
-    val track =
-        if (goal.isPriority) WisepennyColors.SurfaceLightAlt else WisepennyColors.BorderSubtle
 
     WisepennyCard(
         variant = if (goal.isPriority) WisepennyCardVariant.Light else WisepennyCardVariant.Elevated,
@@ -225,9 +232,14 @@ private fun DashboardGoalCard(goal: DashboardGoalItem, onClick: () -> Unit) {
         modifier = Modifier.width(180.dp),
     ) {
         Box(
-            modifier = Modifier.size(36.dp).clip(CircleShape).background(
-                if (goal.isPriority) WisepennyColors.AccentMintSoft else WisepennyColors.BackgroundPrimary,
-            ),
+            modifier = Modifier
+                .size(36.dp)
+                // Decorative: the goal's name follows it in the same merged label.
+                .clearAndSetSemantics {}
+                .clip(CircleShape)
+                .background(
+                    if (goal.isPriority) WisepennyColors.AccentMintSoft else WisepennyColors.BackgroundPrimary,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Text(text = goalEmoji(goal.iconKey), style = MaterialTheme.typography.bodyMedium)
@@ -254,7 +266,7 @@ private fun DashboardGoalCard(goal: DashboardGoalItem, onClick: () -> Unit) {
                 modifier = Modifier.padding(bottom = Spacing.xxs),
             )
         }
-        SavingsProgressBar(progress = goal.progress, trackColor = track)
+        SavingsProgressBar(progress = goal.progress, onLightSurface = goal.isPriority)
     }
 }
 
@@ -268,6 +280,7 @@ private fun ChallengesSection(
             text = "Défis actifs",
             style = MaterialTheme.typography.headlineMedium,
             color = WisepennyColors.TextPrimary,
+            modifier = Modifier.semantics { heading() },
         )
         if (challenges.isEmpty()) {
             Text(
@@ -298,7 +311,11 @@ private fun DashboardChallengeRow(challenge: DashboardChallengeItem, onClick: ()
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(WisepennyColors.BackgroundPrimary),
+                modifier = Modifier
+                    .size(40.dp)
+                    .clearAndSetSemantics {}
+                    .clip(CircleShape)
+                    .background(WisepennyColors.BackgroundPrimary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(text = goalEmoji(challenge.iconKey), style = MaterialTheme.typography.bodyMedium)
@@ -339,7 +356,11 @@ private fun PromoCard(onAccept: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(WisepennyColors.BackgroundPrimary),
+                modifier = Modifier
+                    .size(40.dp)
+                    .clearAndSetSemantics {}
+                    .clip(CircleShape)
+                    .background(WisepennyColors.BackgroundPrimary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(text = "☕", style = MaterialTheme.typography.titleMedium)
@@ -375,7 +396,7 @@ private fun PromoCard(onAccept: () -> Unit) {
                 contentColor = WisepennyColors.AccentMint,
             ),
             shape = WisepennyShapes.small,
-            modifier = Modifier.fillMaxWidth().height(56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
             Text(
                 text = "Relever le défi ↗",

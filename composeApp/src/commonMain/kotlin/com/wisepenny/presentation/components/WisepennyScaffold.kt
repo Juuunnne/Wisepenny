@@ -16,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.wisepenny.presentation.theme.Spacing
 import com.wisepenny.presentation.theme.WisepennyColors
@@ -49,7 +51,9 @@ fun WisepennyScaffold(
 
 /**
  * Consistent screen title with optional leading (e.g. avatar) and trailing slots.
- * Title uses headlineMedium so every screen's heading matches.
+ * Title uses headlineMedium so every screen's heading matches, and carries
+ * `heading()` so TalkBack's heading navigation and VoiceOver's heading rotor
+ * can jump between sections instead of swiping through every card.
  */
 @Composable
 fun WisepennyScreenHeader(
@@ -68,7 +72,9 @@ fun WisepennyScreenHeader(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
             color = WisepennyColors.TextPrimary,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
         trailing?.invoke()
     }

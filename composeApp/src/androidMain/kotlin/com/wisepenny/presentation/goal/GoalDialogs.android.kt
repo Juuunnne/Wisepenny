@@ -11,8 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.wisepenny.domain.model.SavingsCadence
 import com.wisepenny.presentation.theme.Spacing
 
@@ -33,7 +36,9 @@ actual fun AmountDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        // The focus request above lands a screen reader in the field, so the title
+        // can go unannounced. As a heading it stays reachable via the rotor.
+        title = { Text(title, modifier = Modifier.semantics { heading() }) },
         text = {
             AmountTextField(text = text, onValueChange = { text = it }, focusRequester = focusRequester)
         },
@@ -63,7 +68,9 @@ actual fun AutoSaveDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Programmer une auto-épargne") },
+        title = {
+            Text("Programmer une auto-épargne", modifier = Modifier.semantics { heading() })
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 AmountTextField(text = text, onValueChange = { text = it }, focusRequester = focusRequester)

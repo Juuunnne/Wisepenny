@@ -1,7 +1,11 @@
 package com.wisepenny.presentation.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -32,7 +37,9 @@ import com.wisepenny.presentation.learning.LearningViewModel
 import com.wisepenny.presentation.learning.ModuleReaderScreen
 import com.wisepenny.presentation.profile.ProfileScreen
 import com.wisepenny.presentation.profile.ProfileViewModel
+import com.wisepenny.presentation.theme.Motion
 import com.wisepenny.presentation.theme.WisepennyColors
+import com.wisepenny.presentation.theme.reduceMotionEnabled
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -50,6 +57,14 @@ fun AppNavHost() {
         currentDestination?.hierarchy?.any { it.hasRoute(route::class) } == true
     }
 
+    // Detail screens used to inherit Navigation's default horizontal slide, which
+    // ignores "Supprimer les animations" / "Réduire les animations". Both platforms
+    // ask for a crossfade in that case, so the push is stated here instead of
+    // inherited, and swapped for a fade when the user has asked for less motion.
+    val reduceMotion = reduceMotionEnabled()
+    val spec = tween<Float>(durationMillis = Motion.baseMillis, easing = Motion.defaultEasing)
+    val slideSpec = tween<IntOffset>(durationMillis = Motion.baseMillis, easing = Motion.defaultEasing)
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -59,6 +74,22 @@ fun AppNavHost() {
             navController = navController,
             startDestination = Accueil,
             modifier = Modifier.weight(1f),
+            enterTransition = {
+                if (reduceMotion) fadeIn(spec)
+                else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, slideSpec)
+            },
+            exitTransition = {
+                if (reduceMotion) fadeOut(spec)
+                else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.Start, slideSpec)
+            },
+            popEnterTransition = {
+                if (reduceMotion) fadeIn(spec)
+                else slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.End, slideSpec)
+            },
+            popExitTransition = {
+                if (reduceMotion) fadeOut(spec)
+                else slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, slideSpec)
+            },
         ) {
             composable<Accueil>(
                 enterTransition = { EnterTransition.None },

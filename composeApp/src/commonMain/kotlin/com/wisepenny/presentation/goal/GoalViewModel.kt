@@ -26,6 +26,15 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
+/**
+ * Narrow no-break space (U+202F), the French thousands separator, and a
+ * no-break space (U+00A0) before the currency symbol. Plain ASCII spaces are
+ * line-break opportunities, so "1 250 €" could wrap mid-figure and read as two
+ * separate values.
+ */
+private const val NARROW_NO_BREAK_SPACE = " "
+private const val NO_BREAK_SPACE = " "
+
 class GoalViewModel(
     private val goalRepository: GoalRepository,
     private val challengeRepository: ChallengeRepository,
@@ -178,15 +187,15 @@ class GoalViewModel(
             else -> "gift"
         }
 
-        /** Groups thousands with a space (French style), no decimals — e.g. 125000 -> "1 250 €". */
+        /** Groups thousands (French style), no decimals — e.g. 125000 -> "1 250 €". */
         private fun formatEuros(cents: Long): String {
             val euros = cents / 100
             val grouped = euros.toString()
                 .reversed()
                 .chunked(3)
-                .joinToString(" ")
+                .joinToString(NARROW_NO_BREAK_SPACE)
                 .reversed()
-            return "$grouped €"
+            return "$grouped$NO_BREAK_SPACE€"
         }
     }
 }

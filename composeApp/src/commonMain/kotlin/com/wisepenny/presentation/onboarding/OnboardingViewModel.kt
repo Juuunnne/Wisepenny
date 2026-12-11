@@ -78,6 +78,13 @@ const val ONBOARDING_HORIZON_MONTHS = 6
 private const val AMOUNT_STEP = 100L
 private const val AMOUNT_MIN = 100L
 
+/**
+ * A ceiling to match [AMOUNT_MIN]'s floor. Decrement was clamped and increment
+ * was not, so the goal target could be driven arbitrarily high — and
+ * `amountUnits * 100` in the UI state would eventually overflow Long.
+ */
+private const val AMOUNT_MAX = 999_999_999L
+
 /** Demo institutions offered on the bank step. Selecting any just marks the bank linked. */
 val ONBOARDING_BANKS = listOf(
     "Banque Sandbox" to "Établissement de démonstration",
@@ -165,7 +172,9 @@ class OnboardingViewModel(
         _state.update { it.copy(category = category) }
 
     fun onAmountIncrement() =
-        _state.update { it.copy(amountUnits = it.amountUnits + AMOUNT_STEP) }
+        _state.update {
+            it.copy(amountUnits = (it.amountUnits + AMOUNT_STEP).coerceAtMost(AMOUNT_MAX))
+        }
 
     fun onAmountDecrement() =
         _state.update { it.copy(amountUnits = (it.amountUnits - AMOUNT_STEP).coerceAtLeast(AMOUNT_MIN)) }

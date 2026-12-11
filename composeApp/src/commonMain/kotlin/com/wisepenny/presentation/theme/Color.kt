@@ -12,6 +12,18 @@ object WisepennyColors {
     val AccentMintPressed = Color(0xFF2DD4BF)
     val AccentMintSoft = Color(0xFFCCFBF1)
 
+    /**
+     * The mint for anything that sits on a light surface — a progress fill *or*
+     * mint-coloured text. [AccentMint] reaches only 1.34:1 against
+     * [SurfaceLightAlt] and 1.48:1 against [SurfaceLight], so both vanish on a
+     * white card. This measures 4.97:1 against the light track (clearing the
+     * 3:1 WCAG 1.4.11 floor for non-text UI) and 5.47:1 against white
+     * (clearing the 4.5:1 floor for body text), so one token covers both.
+     * teal-600 (#0D9488) was the first pick but only reaches 3.74:1 on white,
+     * which is short for text — hence teal-700.
+     */
+    val AccentMintDeep = Color(0xFF0F766E)
+
     val TextPrimary = Color(0xFFFFFFFF)
     val TextSecondary = Color(0xFFE5E7EB)
     val TextTertiary = Color(0xFF9CA3AF)

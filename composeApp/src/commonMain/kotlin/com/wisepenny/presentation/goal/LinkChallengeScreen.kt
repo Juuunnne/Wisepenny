@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -99,7 +100,11 @@ private fun LinkableChallengeCard(challenge: LinkableChallengeItem, onClick: () 
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(WisepennyColors.BackgroundPrimary),
+                modifier = Modifier
+                    .size(40.dp)
+                    .clearAndSetSemantics {}
+                    .clip(CircleShape)
+                    .background(WisepennyColors.BackgroundPrimary),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(text = goalEmoji(challenge.iconKey), style = MaterialTheme.typography.bodyMedium)

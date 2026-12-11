@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -85,7 +88,6 @@ fun ModuleReaderScreen(
                 SavingsProgressBar(
                     progress = (pageIndex + 1).toFloat() / uiState.pages.size,
                     modifier = Modifier.weight(1f),
-                    trackColor = WisepennyColors.BorderSubtle,
                 )
                 Text(
                     text = "${pageIndex + 1}/${uiState.pages.size}",
@@ -113,6 +115,7 @@ fun ModuleReaderScreen(
                     text = page.heading,
                     style = MaterialTheme.typography.headlineMedium,
                     color = WisepennyColors.TextPrimary,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text = page.body,
@@ -135,7 +138,7 @@ fun ModuleReaderScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = Spacing.md)
-                    .height(52.dp),
+                    .heightIn(min = 52.dp),
             ) {
                 Text(
                     text = if (isLast) "Terminer" else "Continuer",

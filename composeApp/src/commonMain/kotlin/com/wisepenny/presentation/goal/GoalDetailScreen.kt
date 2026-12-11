@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -156,6 +160,7 @@ private fun GoalHeader(category: String, name: String, subtitle: String) {
             text = name,
             style = MaterialTheme.typography.displayMedium,
             color = WisepennyColors.TextPrimary,
+            modifier = Modifier.semantics { heading() },
         )
         if (subtitle.isNotEmpty()) {
             Text(
@@ -190,7 +195,7 @@ private fun GoalHeroCard(state: GoalDetailUiState) {
         )
         SavingsProgressBar(
             progress = state.progress,
-            trackColor = WisepennyColors.SurfaceLightAlt,
+            onLightSurface = true,
             modifier = Modifier.padding(top = Spacing.xs),
         )
         Row(
@@ -249,7 +254,11 @@ private fun ActionCard(
         modifier = modifier,
     ) {
         Box(
-            modifier = Modifier.size(40.dp).clip(CircleShape).background(WisepennyColors.BackgroundPrimary),
+            modifier = Modifier
+                .size(40.dp)
+                .clearAndSetSemantics {}
+                .clip(CircleShape)
+                .background(WisepennyColors.BackgroundPrimary),
             contentAlignment = Alignment.Center,
         ) { icon() }
         Text(
@@ -301,7 +310,13 @@ private fun ProjectionSection(message: String, date: String?, bars: List<Float>,
 @Composable
 private fun ProjectionChart(bars: List<Float>, currentIndex: Int) {
     Row(
-        modifier = Modifier.fillMaxWidth().height(80.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp)
+            // Six unlabelled bars: silent today because they hold no text, and
+            // marked decorative on purpose so a future caller can't ship an
+            // unannounced value. The projection sentence above carries the figure.
+            .clearAndSetSemantics {},
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
@@ -329,6 +344,7 @@ private fun LinkedChallengesSection(
             text = "Défis liés",
             style = MaterialTheme.typography.headlineMedium,
             color = WisepennyColors.TextPrimary,
+            modifier = Modifier.semantics { heading() },
         )
         if (challenges.isEmpty()) {
             Text(
@@ -365,7 +381,11 @@ private fun LinkedChallengeRow(challenge: LinkedChallengeItem, onClick: () -> Un
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(iconBg),
+                modifier = Modifier
+                    .size(40.dp)
+                    .clearAndSetSemantics {}
+                    .clip(CircleShape)
+                    .background(iconBg),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(text = goalEmoji(challenge.iconKey), style = MaterialTheme.typography.bodyMedium)
@@ -386,18 +406,31 @@ private fun LinkedChallengeRow(challenge: LinkedChallengeItem, onClick: () -> Un
             if (challenge.isStarted && challenge.statusLabel != null) {
                 StatusPill(text = challenge.statusLabel)
             } else {
-                Button(
-                    onClick = onClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = WisepennyColors.SurfaceLight,
-                        contentColor = WisepennyColors.TextOnLight,
-                    ),
-                    shape = WisepennyShapes.extraSmall,
-                ) {
-                    Text(text = "Démarrer", style = MaterialTheme.typography.labelSmall)
-                }
+                // A label, not a Button. The whole card is already clickable with
+                // this same onClick, so a Button here nested one control inside
+                // another: readers offered two focus stops for one action, and the
+                // inner one was 40dp. The card's merged label still ends
+                // "… Démarrer", and it carries the full-width tap target.
+                StartPill()
             }
         }
+    }
+}
+
+@Composable
+private fun StartPill() {
+    Box(
+        modifier = Modifier
+            .clip(WisepennyShapes.extraSmall)
+            .background(WisepennyColors.SurfaceLight)
+            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+    ) {
+        Text(
+            text = "Démarrer",
+            style = MaterialTheme.typography.labelSmall,
+            color = WisepennyColors.TextOnLight,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -427,7 +460,7 @@ private fun AddLinkedChallengeButton(onClick: () -> Unit) {
             contentColor = WisepennyColors.TextOnLight,
         ),
         shape = WisepennyShapes.small,
-        modifier = Modifier.fillMaxWidth().height(56.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
         Icon(imageVector = Icons.Filled.Add, contentDescription = null)
         Text(
@@ -445,6 +478,7 @@ private fun SectionHeader(title: String) {
         text = title,
         style = MaterialTheme.typography.headlineMedium,
         color = WisepennyColors.TextPrimary,
+        modifier = Modifier.semantics { heading() },
     )
 }
 

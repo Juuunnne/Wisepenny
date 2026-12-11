@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.wisepenny.domain.model.SavingsCadence
 import com.wisepenny.presentation.theme.Spacing
@@ -59,6 +61,7 @@ actual fun AmountDialog(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = WisepennyColors.TextPrimary,
+                modifier = Modifier.semantics { heading() },
             )
             AmountTextField(
                 text = text,
@@ -116,6 +119,7 @@ actual fun AutoSaveDialog(
                 text = "Programmer une auto-épargne",
                 style = MaterialTheme.typography.titleMedium,
                 color = WisepennyColors.TextPrimary,
+                modifier = Modifier.semantics { heading() },
             )
             AmountTextField(
                 text = text,

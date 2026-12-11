@@ -7,11 +7,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -26,6 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -62,27 +74,16 @@ fun ProfileScreen(
                 emoji = "💶",
                 title = "Devise",
                 subtitle = "${currencyName(state.currency)} · ${currencySymbol(state.currency)}",
-                onClick = { overlay = ProfileOverlay.CURRENCY },
+                interaction = rowButton { overlay = ProfileOverlay.CURRENCY },
                 trailing = { Chevron() },
             )
             RowDivider()
-            SettingsRow(
+            SettingsToggleRow(
                 emoji = "🔔",
                 title = "Rappels quotidiens",
                 subtitle = "Chaque jour, à 19 h",
-                trailing = {
-                    Switch(
-                        checked = state.notificationsEnabled,
-                        onCheckedChange = onNotificationsToggle,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = WisepennyColors.TextOnLight,
-                            checkedTrackColor = WisepennyColors.AccentMint,
-                            uncheckedThumbColor = WisepennyColors.TextTertiary,
-                            uncheckedTrackColor = WisepennyColors.SurfaceElevated,
-                            uncheckedBorderColor = WisepennyColors.BorderSubtle,
-                        ),
-                    )
-                },
+                checked = state.notificationsEnabled,
+                onCheckedChange = onNotificationsToggle,
             )
         }
 
@@ -91,7 +92,7 @@ fun ProfileScreen(
                 emoji = "🔒",
                 title = "Confidentialité",
                 subtitle = "Conforme RGPD · tes données restent locales",
-                onClick = { overlay = ProfileOverlay.RGPD },
+                interaction = rowButton { overlay = ProfileOverlay.RGPD },
                 trailing = { Chevron() },
             )
             RowDivider()
@@ -99,7 +100,7 @@ fun ProfileScreen(
                 emoji = "ℹ️",
                 title = "À propos",
                 subtitle = "Wisepenny · 0.8 · démo",
-                onClick = { overlay = ProfileOverlay.ABOUT },
+                interaction = rowButton { overlay = ProfileOverlay.ABOUT },
                 trailing = { Chevron() },
             )
             RowDivider()
@@ -108,7 +109,7 @@ fun ProfileScreen(
                 title = "Réinitialiser mes données",
                 subtitle = "Effacer et recommencer l'introduction",
                 tint = WisepennyColors.Danger,
-                onClick = { overlay = ProfileOverlay.RESET_CONFIRM },
+                interaction = rowButton { overlay = ProfileOverlay.RESET_CONFIRM },
                 trailing = { Chevron() },
             )
         }
@@ -230,7 +231,9 @@ private fun SettingsSection(label: String, content: @Composable () -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = WisepennyColors.TextTertiary,
             letterSpacing = 1.sp,
-            modifier = Modifier.padding(start = Spacing.xs),
+            modifier = Modifier
+                .padding(start = Spacing.xs)
+                .semantics { heading() },
         )
         WisepennyCard(
             modifier = Modifier.fillMaxWidth(),
@@ -242,19 +245,31 @@ private fun SettingsSection(label: String, content: @Composable () -> Unit) {
     }
 }
 
+/** The interaction a tappable settings row carries: a click plus a Button role. */
+private fun rowButton(onClick: () -> Unit): Modifier =
+    Modifier
+        .semantics { role = Role.Button }
+        .clickable(onClick = onClick)
+
+/**
+ * [interaction] carries the row's gesture *and* its semantics, so the row is
+ * one focus node rather than three. It used to take a bare `onClick`, which
+ * left the reminder row un-mergeable and its switch nameless.
+ */
 @Composable
 private fun SettingsRow(
     emoji: String,
     title: String,
     subtitle: String? = null,
     tint: Color = WisepennyColors.TextPrimary,
-    onClick: (() -> Unit)? = null,
+    interaction: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(interaction)
+            .heightIn(min = 48.dp)
             .padding(horizontal = Spacing.md, vertical = Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -282,25 +297,76 @@ private fun SettingsRow(
     }
 }
 
+/**
+ * The whole row is the switch. `Modifier.toggleable` on the Row merges the
+ * title and subtitle into the control's name and states its on/off value, and
+ * the [Switch] is handed `onCheckedChange = null` so it stays a visual only —
+ * otherwise the row and the switch would be two competing focus nodes, the
+ * second of them announcing "interrupteur, activé" with no name at all.
+ */
+@Composable
+private fun SettingsToggleRow(
+    emoji: String,
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    SettingsRow(
+        emoji = emoji,
+        title = title,
+        subtitle = subtitle,
+        interaction = Modifier.toggleable(
+            value = checked,
+            onValueChange = onCheckedChange,
+            role = Role.Switch,
+        ),
+        trailing = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = WisepennyColors.TextOnLight,
+                    checkedTrackColor = WisepennyColors.AccentMint,
+                    uncheckedThumbColor = WisepennyColors.TextTertiary,
+                    uncheckedTrackColor = WisepennyColors.SurfaceElevated,
+                    // BorderSubtle on this card is 1.17:1 — the off-state track
+                    // vanished into the surface. TextTertiary reaches 6.78:1.
+                    uncheckedBorderColor = WisepennyColors.TextTertiary,
+                ),
+            )
+        },
+    )
+}
+
 @Composable
 private fun IconTile(emoji: String, tint: Color) {
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(WisepennyShapes.extraSmall)
-            .background(tint.copy(alpha = 0.15f)),
+            .background(tint.copy(alpha = 0.15f))
+            // Decorative: the row's title already names it, and a screen reader
+            // would otherwise read the emoji's Unicode name mid-sentence.
+            .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
         Text(text = emoji, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
+/**
+ * A drawn icon rather than a "›" glyph: the glyph was read aloud as "single
+ * right-pointing angle quotation mark" inside the row's label, and it did not
+ * mirror under RTL (the manifest declares `supportsRtl`). Decorative — the
+ * row's Button role already says it opens something.
+ */
 @Composable
 private fun Chevron() {
-    Text(
-        text = "›",
-        fontSize = 24.sp,
-        color = WisepennyColors.TextTertiary,
+    Icon(
+        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = WisepennyColors.TextTertiary,
     )
 }
 
@@ -340,7 +406,16 @@ private fun CurrencyPickerDialog(
                                 if (isSelected) WisepennyColors.AccentMint.copy(alpha = 0.15f)
                                 else Color.Transparent
                             )
-                            .clickable { onSelect(code) }
+                            // selectable, not clickable: the tinted background and
+                            // the check were the only cue that a currency was
+                            // chosen, so a screen reader user could not read back
+                            // their own answer.
+                            .selectable(
+                                selected = isSelected,
+                                onClick = { onSelect(code) },
+                                role = Role.RadioButton,
+                            )
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
@@ -352,10 +427,10 @@ private fun CurrencyPickerDialog(
                             modifier = Modifier.weight(1f),
                         )
                         if (isSelected) {
-                            Text(
-                                text = "✓",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = WisepennyColors.AccentMint,
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = WisepennyColors.AccentMint,
                             )
                         }
                     }
