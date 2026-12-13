@@ -637,16 +637,21 @@ private fun OptionRow(
  * state is announced as a radio value and this glyph would only repeat it.
  * The unselected ring was BorderSubtle — 1.17:1 against the card, i.e. not
  * visible at all — so it now uses TextTertiary (6.78:1).
+ *
+ * [onLightSurface]: AccentMint is only 1.48:1 against a white card, so the
+ * disc switches to AccentMintDeep (5.47:1) with a white check (5.47:1).
  */
 @Composable
-private fun CheckCircle(selected: Boolean) {
+private fun CheckCircle(selected: Boolean, onLightSurface: Boolean = false) {
     val modifier = Modifier.size(28.dp).clearAndSetSemantics {}
     if (selected) {
+        val disc = if (onLightSurface) WisepennyColors.AccentMintDeep else WisepennyColors.AccentMint
+        val check = if (onLightSurface) WisepennyColors.SurfaceLight else WisepennyColors.TextOnLight
         Box(
-            modifier = modifier.clip(CircleShape).background(WisepennyColors.AccentMint),
+            modifier = modifier.clip(CircleShape).background(disc),
             contentAlignment = Alignment.Center,
         ) {
-            Text("✓", fontSize = 15.sp, color = WisepennyColors.TextOnLight, fontWeight = FontWeight.Bold)
+            Text("✓", fontSize = 15.sp, color = check, fontWeight = FontWeight.Bold)
         }
     } else {
         Box(
@@ -751,7 +756,7 @@ private fun CategoryCard(
         ) {
             EmojiBadge(goalEmoji(category.iconKey))
             Spacer(Modifier.weight(1f))
-            if (selected) CheckCircle(true)
+            if (selected) CheckCircle(selected = true, onLightSurface = true)
         }
         Text(
             text = category.label,

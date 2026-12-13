@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.wisepenny.domain.model.SavingsCadence
 import com.wisepenny.presentation.theme.Spacing
+import com.wisepenny.presentation.theme.screenReaderEnabled
 
 @Composable
 actual fun AmountDialog(
@@ -30,14 +31,16 @@ actual fun AmountDialog(
     val cents = text.toLongOrNull()?.times(100)
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    // Skip auto-focus under TalkBack/VoiceOver so the reader announces the title first.
+    val screenReader = screenReaderEnabled()
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
+        if (!screenReader) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        // The focus request above lands a screen reader in the field, so the title
-        // can go unannounced. As a heading it stays reachable via the rotor.
         title = { Text(title, modifier = Modifier.semantics { heading() }) },
         text = {
             AmountTextField(text = text, onValueChange = { text = it }, focusRequester = focusRequester)
@@ -62,9 +65,13 @@ actual fun AutoSaveDialog(
     val cents = text.toLongOrNull()?.times(100)
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    // Skip auto-focus under TalkBack/VoiceOver so the reader announces the title first.
+    val screenReader = screenReaderEnabled()
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
+        if (!screenReader) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
     AlertDialog(
         onDismissRequest = onDismiss,

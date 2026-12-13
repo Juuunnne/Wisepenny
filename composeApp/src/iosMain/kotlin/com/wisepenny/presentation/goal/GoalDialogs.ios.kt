@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.wisepenny.domain.model.SavingsCadence
 import com.wisepenny.presentation.theme.Spacing
+import com.wisepenny.presentation.theme.screenReaderEnabled
 import com.wisepenny.presentation.theme.WisepennyColors
 import com.wisepenny.presentation.theme.WisepennyShapes
 
@@ -41,9 +42,13 @@ actual fun AmountDialog(
     val cents = text.toLongOrNull()?.times(100)
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    // Skip auto-focus under TalkBack/VoiceOver so the reader announces the title first.
+    val screenReader = screenReaderEnabled()
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
+        if (!screenReader) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -99,9 +104,13 @@ actual fun AutoSaveDialog(
     val cents = text.toLongOrNull()?.times(100)
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    // Skip auto-focus under TalkBack/VoiceOver so the reader announces the title first.
+    val screenReader = screenReaderEnabled()
     LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-        keyboardController?.show()
+        if (!screenReader) {
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,

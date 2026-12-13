@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -207,13 +210,18 @@ private fun StatsStrip(
     totalDays: Int,
     xpGained: String,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        StatCard(value = totalSavings, label = "Économisé", modifier = Modifier.weight(1f))
-        StatCard(value = "$completedDays / $totalDays", label = "Jours", modifier = Modifier.weight(1f))
+    // IntrinsicSize.Min + fillMaxHeight: at large font sizes one value can wrap
+    // while the others don't, so the cards stretch to the tallest one.
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        StatCard(value = totalSavings, label = "Économisé", modifier = Modifier.weight(1f).fillMaxHeight())
+        StatCard(value = "$completedDays / $totalDays", label = "Jours", modifier = Modifier.weight(1f).fillMaxHeight())
         StatCard(
             value = xpGained,
             label = "Gagnés",
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             valueColor = WisepennyColors.AccentMint,
         )
     }
