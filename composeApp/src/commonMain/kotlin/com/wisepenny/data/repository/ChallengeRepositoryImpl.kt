@@ -65,13 +65,15 @@ class ChallengeRepositoryImpl(
     override suspend fun completeToday(challengeId: Long, today: LocalDate) {
         withContext(Dispatchers.IO) {
             queries.transaction {
+                val challenge = queries.selectById(challengeId).executeAsOneOrNull()?.toDomain()
+                if (challenge == null || !challenge.canAnswer(today)) return@transaction
                 queries.incrementCompletedDays(challengeId)
+                queries.setLastAnsweredDate(date = today.toString(), id = challengeId)
                 // Cross-feature loop: if this challenge feeds a savings goal,
                 // its daily amount also lands in that goal and is logged as a
                 // contribution. No-op when unlinked, so the standalone Challenge
                 // screen behaves exactly as before.
-                val challenge = queries.selectById(challengeId).executeAsOneOrNull()
-                val goalId = challenge?.goalId
+                val goalId = challenge.goalId
                 if (goalId != null) {
                     goalQueries.addContribution(amount = challenge.dailyAmountCents, id = goalId)
                     contributionQueries.insert(
@@ -81,6 +83,16 @@ class ChallengeRepositoryImpl(
                         source = "challenge",
                     )
                 }
+            }
+        }
+    }
+
+    override suspend fun skipToday(challengeId: Long, today: LocalDate) {
+        withContext(Dispatchers.IO) {
+            queries.transaction {
+                val challenge = queries.selectById(challengeId).executeAsOneOrNull()?.toDomain()
+                if (challenge == null || !challenge.canAnswer(today)) return@transaction
+                queries.setLastAnsweredDate(date = today.toString(), id = challengeId)
             }
         }
     }

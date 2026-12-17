@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -83,7 +85,18 @@ private fun ModuleCard(module: ModuleListItem, onClick: () -> Unit) {
     WisepennyCard(
         variant = if (active) WisepennyCardVariant.Light else WisepennyCardVariant.Elevated,
         onClick = if (locked) null else onClick,
-        modifier = Modifier.fillMaxWidth(),
+        // Clickable cards already merge into one announcement; a locked card has
+        // no click, so its lock icon was a separate stop reading just "Verrouillé",
+        // identical on every locked module. Merging ties the state to the title.
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (locked) {
+                    Modifier.semantics(mergeDescendants = true) { stateDescription = "Verrouillé" }
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -181,7 +194,8 @@ private fun StatusIcon(status: ModuleStatus) {
 
         ModuleStatus.LOCKED -> Icon(
             imageVector = Icons.Outlined.Lock,
-            contentDescription = "Verrouillé",
+            // The card's stateDescription announces this.
+            contentDescription = null,
             tint = WisepennyColors.TextTertiary,
             modifier = Modifier.size(24.dp),
         )

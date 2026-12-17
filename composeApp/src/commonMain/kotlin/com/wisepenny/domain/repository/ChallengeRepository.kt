@@ -23,7 +23,11 @@ interface ChallengeRepository {
         goalId: Long? = null,
     )
 
+    /** Counts [today] as a success. No-op if the challenge was already answered that day or is finished. */
     suspend fun completeToday(challengeId: Long, today: LocalDate)
+
+    /** Records a "not today" answer: no progress, but the question isn't asked again that day. */
+    suspend fun skipToday(challengeId: Long, today: LocalDate)
 
     suspend fun linkToGoal(challengeId: Long, goalId: Long)
 

@@ -192,7 +192,9 @@ private fun StreakCard(days: Int, total: Int) {
                             .size(12.dp)
                             .clip(CircleShape)
                             .background(
-                                if (i <= days) WisepennyColors.AccentMint else WisepennyColors.BorderSubtle,
+                                // BorderSubtle is 1.17:1 on this card: the remaining
+                                // days were invisible. TextDisabled clears 3:1.
+                                if (i <= days) WisepennyColors.AccentMint else WisepennyColors.TextDisabled,
                             ),
                     )
                 }

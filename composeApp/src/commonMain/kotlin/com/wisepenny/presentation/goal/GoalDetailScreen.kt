@@ -321,8 +321,10 @@ private fun ProjectionChart(bars: List<Float>, currentIndex: Int) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
     ) {
         bars.forEachIndexed { index, fraction ->
+            // TextDisabled, not BorderSubtle: the latter is 1.17:1 on this card,
+            // under the 3:1 floor for non-text UI.
             val color =
-                if (index == currentIndex) WisepennyColors.AccentMint else WisepennyColors.BorderSubtle
+                if (index == currentIndex) WisepennyColors.AccentMint else WisepennyColors.TextDisabled
             Box(
                 modifier = Modifier
                     .weight(1f)

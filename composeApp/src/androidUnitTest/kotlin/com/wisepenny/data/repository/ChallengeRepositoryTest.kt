@@ -55,4 +55,50 @@ class ChallengeRepositoryTest {
             "observeById(secondChallengeId) must return the second challenge, not the first",
         )
     }
+
+    private fun createChallenge(totalDays: Int = 7): Long = runBlocking {
+        repository.create(
+            title = "Test",
+            subtitle = "",
+            dailyAmountCents = 400L,
+            totalDays = totalDays,
+            startDate = LocalDate(2026, 1, 1),
+        )
+        database.challengeQueries.selectUnlinked().executeAsList().last().id
+    }
+
+    private fun completedDays(id: Long): Long =
+        database.challengeQueries.selectById(id).executeAsOne().completedDays
+
+    @Test
+    fun answeringTwiceOnTheSameDayCountsOnce() = runBlocking {
+        val id = createChallenge()
+
+        repository.completeToday(id, LocalDate(2026, 1, 1))
+        repository.completeToday(id, LocalDate(2026, 1, 1))
+        assertEquals(1L, completedDays(id), "the same day must only count once")
+
+        repository.completeToday(id, LocalDate(2026, 1, 2))
+        assertEquals(2L, completedDays(id), "the next day must count again")
+    }
+
+    @Test
+    fun skippingClosesTheDayWithoutProgress() = runBlocking {
+        val id = createChallenge()
+
+        repository.skipToday(id, LocalDate(2026, 1, 1))
+        repository.completeToday(id, LocalDate(2026, 1, 1))
+
+        assertEquals(0L, completedDays(id), "a skipped day must not count as a success")
+    }
+
+    @Test
+    fun finishedChallengeCannotGoPastItsLastDay() = runBlocking {
+        val id = createChallenge(totalDays = 1)
+
+        repository.completeToday(id, LocalDate(2026, 1, 1))
+        repository.completeToday(id, LocalDate(2026, 1, 2))
+
+        assertEquals(1L, completedDays(id), "completedDays must never exceed totalDays")
+    }
 }

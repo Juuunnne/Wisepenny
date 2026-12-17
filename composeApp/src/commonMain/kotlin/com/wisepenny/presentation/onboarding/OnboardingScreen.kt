@@ -61,6 +61,7 @@ import com.wisepenny.presentation.components.SavingsProgressBar
 import com.wisepenny.presentation.components.WisepennyCard
 import com.wisepenny.presentation.components.WisepennyCardVariant
 import com.wisepenny.presentation.goal.goalEmoji
+import com.wisepenny.presentation.navigation.BackHandler
 import com.wisepenny.presentation.theme.Spacing
 import com.wisepenny.presentation.theme.WisepennyColors
 import com.wisepenny.presentation.theme.WisepennyShapes
@@ -73,6 +74,11 @@ import org.koin.compose.viewmodel.koinViewModel
 fun OnboardingRoot() {
     val viewModel = koinViewModel<OnboardingViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Android's system Back walks the wizard; on WELCOME it still leaves the app.
+    BackHandler(
+        enabled = state.step != OnboardingStep.WELCOME && !state.isSubmitting,
+        onBack = viewModel::back,
+    )
     OnboardingScreen(
         state = state,
         onCurrencySelect = viewModel::onCurrencySelect,
@@ -474,7 +480,7 @@ private fun BankStep(state: OnboardingUiState, onBankSelect: (String) -> Unit) {
 // ---------------------------------------------------------------------------
 
 private fun primaryLabel(state: OnboardingUiState): String = when (state.step) {
-    OnboardingStep.NOTIFICATIONS -> "Activer les rappels"
+    OnboardingStep.NOTIFICATIONS -> "Oui, ça m'intéresse"
     else -> "Continuer"
 }
 
@@ -489,19 +495,19 @@ private fun stepTitle(step: OnboardingStep): String = when (step) {
     OnboardingStep.NAME -> "Et toi, c'est comment ?"
     OnboardingStep.GOAL_CATEGORY -> "Ton premier objectif ?"
     OnboardingStep.AMOUNT -> "Combien veux-tu mettre de côté ?"
-    OnboardingStep.NOTIFICATIONS -> "Un petit rappel chaque jour"
+    OnboardingStep.NOTIFICATIONS -> "Envie d'un rappel chaque jour ?"
     OnboardingStep.BANK -> "Relier ta banque"
     else -> ""
 }
 
 private fun stepSubtitle(state: OnboardingUiState): String = when (state.step) {
     OnboardingStep.CURRENCY -> "Toutes tes économies seront affichées dans cette devise."
-    OnboardingStep.MOTIVATION -> "On adapte tes défis et tes rappels selon ce qui compte pour toi."
-    OnboardingStep.NAME -> "Juste ton prénom, pour personnaliser tes défis."
+    OnboardingStep.MOTIVATION -> "Ta réponse s'affichera sur ton profil, pour te rappeler pourquoi tu épargnes."
+    OnboardingStep.NAME -> "Juste ton prénom, pour t'accueillir dans l'app."
     OnboardingStep.GOAL_CATEGORY -> "Choisis une catégorie — tu pourras tout changer plus tard."
     OnboardingStep.AMOUNT -> "Pour « ${state.goalName} ». Une estimation suffit."
-    OnboardingStep.NOTIFICATIONS -> "Un seul par jour, au bon moment, pour ne jamais casser ta série."
-    OnboardingStep.BANK -> "Pour créditer tes défis automatiquement — ou fais-le à la main plus tard."
+    OnboardingStep.NOTIFICATIONS -> "Les rappels ne sont pas encore envoyés dans cette version. On garde ton choix, modifiable dans ton profil."
+    OnboardingStep.BANK -> "Un aperçu de la liaison bancaire, avec des banques fictives."
     else -> ""
 }
 

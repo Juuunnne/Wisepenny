@@ -6,7 +6,8 @@ CREATE TABLE Challenge (
     totalDays INTEGER NOT NULL,
     completedDays INTEGER NOT NULL DEFAULT 0,
     startDate TEXT NOT NULL,
-    goalId INTEGER
+    goalId INTEGER,
+    lastAnsweredDate TEXT
 );
 
 selectById:
@@ -39,6 +40,11 @@ VALUES (?, ?, ?, ?, ?, ?);
 incrementCompletedDays:
 UPDATE Challenge
 SET completedDays = completedDays + 1
+WHERE id = :id;
+
+setLastAnsweredDate:
+UPDATE Challenge
+SET lastAnsweredDate = :date
 WHERE id = :id;
 
 linkToGoal:

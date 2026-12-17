@@ -9,9 +9,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -24,7 +24,6 @@ class ChallengeViewModel(
 ) : ViewModel() {
 
     private val selectedId = MutableStateFlow<Long?>(null)
-    private val hasAnsweredToday = MutableStateFlow(false)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val selectedChallenge: StateFlow<Challenge?> = selectedId
@@ -35,10 +34,8 @@ class ChallengeViewModel(
             initialValue = null,
         )
 
-    val uiState: StateFlow<ChallengeUiState> = combine(
-        selectedChallenge,
-        hasAnsweredToday,
-    ) { challenge, answered -> challenge?.toUiState(answered) ?: EmptyState }
+    val uiState: StateFlow<ChallengeUiState> = selectedChallenge
+        .map { challenge -> challenge?.toUiState() ?: EmptyState }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -46,28 +43,29 @@ class ChallengeViewModel(
         )
 
     fun selectChallenge(id: Long) {
-        if (selectedId.value != id) hasAnsweredToday.value = false
         selectedId.value = id
     }
 
     fun onValidateDay() {
         val challenge = selectedChallenge.value ?: return
-        hasAnsweredToday.value = true
         viewModelScope.launch {
             repository.completeToday(challenge.id, today())
         }
     }
 
     fun onSkipDay() {
-        // v1: skipping is silent — no DB write, no streak penalty.
-        // Step 9 will decide whether to record skips for analytics.
-        hasAnsweredToday.value = true
+        // Skipping has no penalty; only the date is saved, so the question
+        // doesn't come back until tomorrow.
+        val challenge = selectedChallenge.value ?: return
+        viewModelScope.launch {
+            repository.skipToday(challenge.id, today())
+        }
     }
 
     private fun today(): LocalDate =
         Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
 
-    private fun Challenge.toUiState(hasAnsweredToday: Boolean): ChallengeUiState {
+    private fun Challenge.toUiState(): ChallengeUiState {
         val euros = dailyAmountCents / 100
         return ChallengeUiState(
             title = title,
@@ -80,7 +78,7 @@ class ChallengeViewModel(
             todayEmoji = goalEmoji(iconKeyForChallenge(title)),
             todayQuestion = "As-tu respecté ton défi aujourd'hui ?",
             todayActionLabel = "Oui, $euros € épargnés",
-            hasAnsweredToday = hasAnsweredToday,
+            hasAnsweredToday = !canAnswer(today()),
             history = DayLabels.take(completedDays).map { HistoryDay(it, "+$euros €") },
         )
     }

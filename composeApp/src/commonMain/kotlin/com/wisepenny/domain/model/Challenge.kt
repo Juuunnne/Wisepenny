@@ -11,4 +11,9 @@ data class Challenge(
     val completedDays: Int,
     val startDate: LocalDate,
     val goalId: Long?,
-)
+    val lastAnsweredDate: LocalDate?,
+) {
+    /** The daily question is asked once per day, and never after the last day is done. */
+    fun canAnswer(today: LocalDate): Boolean =
+        completedDays < totalDays && (lastAnsweredDate == null || lastAnsweredDate < today)
+}

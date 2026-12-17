@@ -1,0 +1,4 @@
+-- Migration v2 -> v3: remember the last day the user answered a challenge's daily
+-- question, so it is asked once per day. Non-destructive: existing rows get NULL
+-- (never answered). See docs/mise-a-jour.md for the schema-migration rule.
+ALTER TABLE Challenge ADD COLUMN lastAnsweredDate TEXT;

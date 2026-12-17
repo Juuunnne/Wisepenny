@@ -89,7 +89,7 @@ class DataSeeder(
             subtitle = "Économise 21 € en une semaine",
             dailyAmountCents = 300,
             totalDays = 7,
-            startDate = today,
+            startDate = today.minus(5, DateTimeUnit.DAY),
             goalId = lisbonneId,
         )
         challengeRepository.create(
@@ -97,15 +97,20 @@ class DataSeeder(
             subtitle = "Résiste aux achats spontanés",
             dailyAmountCents = 400,
             totalDays = 7,
-            startDate = today,
+            startDate = today.minus(2, DateTimeUnit.DAY),
             goalId = lisbonneId,
         )
 
         val linked = challengeRepository.observeByGoal(lisbonneId).first()
         val coffee = linked.firstOrNull { it.title.contains("café", ignoreCase = true) }
         val impulsif = linked.firstOrNull { it.title.contains("impuls", ignoreCase = true) }
-        repeat(5) { coffee?.let { challengeRepository.completeToday(it.id, today) } }
-        repeat(2) { impulsif?.let { challengeRepository.completeToday(it.id, today) } }
+        // One success per past day, ending yesterday, so today's question is still open.
+        for (daysAgo in 5 downTo 1) {
+            coffee?.let { challengeRepository.completeToday(it.id, today.minus(daysAgo, DateTimeUnit.DAY)) }
+        }
+        for (daysAgo in 2 downTo 1) {
+            impulsif?.let { challengeRepository.completeToday(it.id, today.minus(daysAgo, DateTimeUnit.DAY)) }
+        }
 
         // Start the first learning module at 40 % (2 of its 5 pages) to match the
         // Apprendre mockup; the rest stay locked until it's completed.

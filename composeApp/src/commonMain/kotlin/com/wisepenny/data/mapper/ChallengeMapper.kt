@@ -13,4 +13,5 @@ fun ChallengeRow.toDomain(): Challenge = Challenge(
     completedDays = completedDays.toInt(),
     startDate = LocalDate.parse(startDate),
     goalId = goalId,
+    lastAnsweredDate = lastAnsweredDate?.let { LocalDate.parse(it) },
 )
